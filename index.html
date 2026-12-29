@@ -1,0 +1,591 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خزنة الحظ - 50,000 ريال (نسخة Vercel)</title>
+    <meta name="theme-color" content="#0f172a">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 18s linear infinite;
+        }
+        .circle-correct {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+            border-color: #34d399 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.7) !important;
+            transform: scale(1.06);
+        }
+        .slot-input::-webkit-inner-spin-button,
+        .slot-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .slot-input {
+            -moz-appearance: textfield;
+            transition: all 0.35s ease;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start p-3 sm:p-6">
+
+    <!-- شريط الإعلانات المباشر -->
+    <div class="w-full max-w-md bg-gradient-to-l from-amber-600/30 via-emerald-600/30 to-amber-600/30 border border-amber-500/40 rounded-2xl overflow-hidden py-2 px-3 mb-4 shadow-lg">
+        <div class="flex items-center gap-2">
+            <span class="shrink-0 bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">إعلان مباشر</span>
+            <div class="overflow-hidden w-full">
+                <span id="winnerBanner" class="animate-marquee text-xs sm:text-sm font-bold text-amber-200">
+                    مرحباً بكم في خزنة الحظ! خمّن الأرقام الـ 3 من 1 إلى 50 واربح 50,000 ريال يمني فوراً 💰
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- البطاقة الرئيسية -->
+    <div class="w-full max-w-md glass-card rounded-3xl p-5 sm:p-6 shadow-2xl relative">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-300 to-yellow-500">
+                    خزنة الحظ 🔐
+                </h1>
+                <p class="text-xs text-slate-400">الجائزة الكبرى: <span class="text-emerald-400 font-bold">50,000 ريال يمني</span></p>
+            </div>
+            <button type="button" onclick="openAdminLogin()" title="لوحة تحكم المدير"
+                    class="p-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-2xl text-slate-300 hover:text-amber-400 transition active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-900/60 border border-slate-700/70 rounded-2xl px-3 py-2 mb-4 text-xs">
+            <div class="flex items-center gap-2">
+                <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="cloudStatusText" class="text-slate-300">جاري الاتصال بخادم Vercel...</span>
+            </div>
+            <span class="text-amber-300 font-bold">الجولة #<span id="roundNumberDisplay">1</span></span>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-800/80 border border-slate-700 rounded-2xl p-3 mb-5">
+            <div>
+                <span class="text-[11px] text-slate-400 block">المحاولات المتبقية</span>
+                <span id="attemptsCount" class="text-2xl font-black text-amber-400">0</span>
+            </div>
+            <button type="button" onclick="openDepositModal()"
+                    class="bg-gradient-to-l from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-900/40 transition active:scale-95">
+                + شحن (جيب 200)
+            </button>
+        </div>
+
+        <div class="mb-5">
+            <label class="block text-xs text-slate-400 mb-1.5 mr-1">رقم هاتفك (مكون من 9 أرقام لإظهار محاولاتك واستلام الجائزة):</label>
+            <input id="playerPhone" type="tel" inputmode="numeric" placeholder="مثال: 771234567" maxlength="9"
+                   oninput="onPlayerPhoneInput(this)"
+                   class="w-full bg-slate-800/70 border border-slate-600 focus:border-amber-400 focus:outline-none rounded-2xl px-4 py-3 text-center text-white font-bold tracking-widest placeholder:tracking-normal placeholder:font-normal">
+        </div>
+
+        <div class="text-center mb-2">
+            <span class="text-xs text-slate-300 font-semibold">أدخل 3 أرقام من <span class="text-amber-400">1 إلى 50</span></span>
+        </div>
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6" dir="ltr">
+            <div class="flex flex-col items-center gap-1.5">
+                <input id="slot0" type="number" min="1" max="50" placeholder="?" oninput="clampSlot(this)"
+                       class="slot-input w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/90 border-4 border-slate-600 focus:border-amber-400 focus:outline-none text-center text-2xl sm:text-3xl font-black text-white shadow-inner">
+                <span id="label0" class="text-xs text-slate-400 font-medium">الخانة 1</span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+                <input id="slot1" type="number" min="1" max="50" placeholder="?" oninput="clampSlot(this)"
+                       class="slot-input w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/90 border-4 border-slate-600 focus:border-amber-400 focus:outline-none text-center text-2xl sm:text-3xl font-black text-white shadow-inner">
+                <span id="label1" class="text-xs text-slate-400 font-medium">الخانة 2</span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+                <input id="slot2" type="number" min="1" max="50" placeholder="?" oninput="clampSlot(this)"
+                       class="slot-input w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900/90 border-4 border-slate-600 focus:border-amber-400 focus:outline-none text-center text-2xl sm:text-3xl font-black text-white shadow-inner">
+                <span id="label2" class="text-xs text-slate-400 font-medium">الخانة 3</span>
+            </div>
+        </div>
+
+        <button type="button" id="checkBtn" onclick="checkGuess()"
+                class="w-full bg-gradient-to-l from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-lg py-3.5 rounded-2xl shadow-lg shadow-amber-900/40 transition active:scale-95 mb-3">
+            تحقق من الأرقام الآن 🚀
+        </button>
+
+        <a id="whatsappWinBtn" href="#" target="_blank" rel="noopener"
+           class="hidden w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-lg transition animate-bounce">
+            <span>✅ إرسال إشعار الفوز لصاحب التطبيق (واتساب)</span>
+        </a>
+
+        <div id="messageBox" class="hidden mt-4 p-3 rounded-2xl text-center text-sm font-bold border"></div>
+
+        <a id="whatsappDepositBtn" href="#" target="_blank" rel="noopener"
+           class="hidden mt-3 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 shadow-lg transition">
+            <span>📲 إرسال إشعار الإيداع للمدير (واتساب)</span>
+        </a>
+    </div>
+
+    <!-- نافذة الإيداع -->
+    <div id="depositModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl">
+            <h2 class="text-xl font-black text-emerald-400 text-center mb-1">شحن 3 محاولات</h2>
+            <p class="text-xs text-slate-400 text-center mb-4">حوّل <span class="text-white font-bold">200 ريال</span> إلى حساب جيب:</p>
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-3 text-center mb-4">
+                <span class="text-xs text-slate-400 block">رقم حساب جيب مشترك</span>
+                <span id="jaibAccountDisplay" class="text-xl font-black text-emerald-400 tracking-widest">886221</span>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" onclick="confirmDeposit()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">تأكيد وإرسال للواتساب</button>
+                <button type="button" onclick="closeDepositModal()" class="px-5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة دخول المدير -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl">
+            <h2 class="text-lg font-black text-amber-400 text-center mb-3">دخول لوحة التحكم</h2>
+            <input id="adminPinInput" type="password" placeholder="رمز الدخول (الافتراضي: 1234)"
+                   class="w-full bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none rounded-2xl px-4 py-3 text-center text-white mb-4">
+            <div class="flex gap-2">
+                <button type="button" onclick="verifyAdminPin()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl transition">دخول</button>
+                <button type="button" onclick="closeAdminLogin()" class="px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl transition">إغلاق</button>
+            </div>
+            <p id="adminLoginError" class="hidden text-xs text-rose-400 text-center mt-2 font-bold">رمز الدخول غير صحيح!</p>
+        </div>
+    </div>
+
+    <!-- لوحة تحكم المدير -->
+    <div id="adminPanelModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 z-50 overflow-y-auto">
+        <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-5 shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-black text-amber-400">⚙️ لوحة تحكم صاحب التطبيق</h2>
+                <button type="button" onclick="closeAdminPanel()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-3.5 mb-3">
+                <h3 class="text-xs font-bold text-slate-300 mb-2">تغيير الأرقام السرية:</h3>
+                <div class="grid grid-cols-3 gap-2 mb-3" dir="ltr">
+                    <input id="adminSecret0" type="number" min="1" max="50" class="bg-slate-900 border border-slate-600 rounded-xl p-2 text-center font-bold text-emerald-400">
+                    <input id="adminSecret1" type="number" min="1" max="50" class="bg-slate-900 border border-slate-600 rounded-xl p-2 text-center font-bold text-emerald-400">
+                    <input id="adminSecret2" type="number" min="1" max="50" class="bg-slate-900 border border-slate-600 rounded-xl p-2 text-center font-bold text-emerald-400">
+                </div>
+                <h3 class="text-xs font-bold text-slate-300 mb-1.5">تغيير رمز دخول لوحة التحكم:</h3>
+                <input id="newAdminPinInput" type="text" placeholder="رمز جديد (اختياري)" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white mb-3">
+                <h3 class="text-xs font-bold text-slate-300 mb-1.5">رقم واتساب استلام الإشعارات:</h3>
+                <input id="adminWhatsappInput" type="tel" value="967771848484" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white mb-3">
+                <button type="button" onclick="saveAdminSettings()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-sm transition">حفظ وتحديث الجولة فوراً</button>
+                <p id="adminMsg" class="hidden mt-2 text-xs font-bold text-center p-2 rounded-xl"></p>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-3.5 mb-3">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold text-emerald-400">📥 طلبات الإيداع المعلقة</h3>
+                    <span id="pendingCount" class="bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-2.5 mb-2.5">
+                    <label for="adminActivatePhone" class="block text-[11px] text-slate-300 mb-1.5 font-bold">تفعيل محاولات مباشرة برقم هاتف المودع:</label>
+                    <div class="flex gap-2">
+                        <input id="adminActivatePhone" type="tel" inputmode="numeric" maxlength="9" placeholder="مثال: 771234567"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 9)"
+                               class="flex-1 bg-slate-800 border border-slate-600 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-2 text-center text-xs text-white font-bold tracking-wider">
+                        <input id="adminActivateCount" type="number" min="1" max="50" value="3"
+                               class="w-16 bg-slate-800 border border-slate-600 focus:border-emerald-400 focus:outline-none rounded-xl px-2 py-2 text-center text-xs text-amber-300 font-black">
+                        <button type="button" onclick="activateAttemptsByPhone()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3 py-2 rounded-xl transition shrink-0">تفعيل المحاولات</button>
+                    </div>
+                    <p id="adminActivateStatus" class="hidden text-[11px] font-bold mt-1.5 text-center"></p>
+                </div>
+                <div id="pendingDepositsList" class="space-y-2 max-h-40 overflow-y-auto text-xs"></div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-3.5">
+                <h3 class="text-xs font-bold text-amber-300 mb-2">🏆 سجل الفائزين الأخير</h3>
+                <div id="winnersLogList" class="space-y-1.5 max-h-32 overflow-y-auto text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            secretNumbers: [7, 24, 42],
+            roundId: 1,
+            attempts: 0,
+            phoneCredits: {},
+            unlockedSlots: [false, false, false],
+            jaibAccount: "886221",
+            adminPin: "1234",
+            adminWhatsapp: "967771848484",
+            deposits: [],
+            winners: []
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function saveLocalFallback() {
+            try {
+                localStorage.setItem("lv_vercel_credits", JSON.stringify(state.phoneCredits));
+                localStorage.setItem("lv_vercel_deposits", JSON.stringify(state.deposits));
+            } catch (_) {}
+        }
+
+        function loadLocalFallback() {
+            try {
+                const c = JSON.parse(localStorage.getItem("lv_vercel_credits") || "{}");
+                const d = JSON.parse(localStorage.getItem("lv_vercel_deposits") || "[]");
+                if (c && typeof c === "object") state.phoneCredits = c;
+                if (Array.isArray(d)) state.deposits = d;
+            } catch (_) {}
+        }
+
+        async function apiGet() {
+            const phone = document.getElementById("playerPhone").value.trim();
+            const query = /^\d{9}$/.test(phone) ? `?phone=${encodeURIComponent(phone)}` : "";
+            const dot = document.getElementById("cloudStatusDot");
+            const txt = document.getElementById("cloudStatusText");
+            try {
+                const res = await fetch(`/api/state${query}`, { cache: "no-store" });
+                if (!res.ok) throw new Error("API unavailable");
+                const data = await res.json();
+                if (!data.ok) return;
+
+                const prevRound = state.roundId;
+                state.secretNumbers = data.config.secretNumbers || state.secretNumbers;
+                state.roundId = data.config.roundId || state.roundId;
+                state.adminPin = data.config.adminPin || state.adminPin;
+                state.adminWhatsapp = data.config.adminWhatsapp || state.adminWhatsapp;
+                state.phoneCredits = data.phoneCredits || state.phoneCredits;
+                state.deposits = data.deposits || state.deposits;
+                state.winners = data.winners || state.winners;
+
+                if (data.config.lastWinnerText) {
+                    document.getElementById("winnerBanner").textContent = data.config.lastWinnerText;
+                }
+                if (state.roundId !== prevRound) resetSlotsUI();
+
+                if (/^\d{9}$/.test(phone)) {
+                    state.attempts = Number(data.credits ?? state.phoneCredits[phone] ?? 0);
+                } else {
+                    state.attempts = 0;
+                }
+
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                txt.textContent = data.persistent ? "متصل بـ Vercel + Redis" : "متصل بـ Vercel API";
+                saveLocalFallback();
+                updateUI();
+                renderPendingDeposits();
+                renderWinnersLog();
+            } catch (_) {
+                loadLocalFallback();
+                if (/^\d{9}$/.test(phone)) {
+                    state.attempts = Number(state.phoneCredits[phone] || 0);
+                }
+                dot.className = "w-2 h-2 rounded-full bg-amber-400";
+                txt.textContent = "معاينة محلية (فعّل /api/state على Vercel)";
+                updateUI();
+                renderPendingDeposits();
+                renderWinnersLog();
+            }
+        }
+
+        async function apiPost(payload) {
+            try {
+                const res = await fetch("/api/state", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function resetSlotsUI() {
+            state.unlockedSlots = [false, false, false];
+            for (let i = 0; i < 3; i++) {
+                const el = document.getElementById(`slot${i}`);
+                const lbl = document.getElementById(`label${i}`);
+                el.value = "";
+                el.disabled = false;
+                el.classList.remove("circle-correct");
+                lbl.textContent = `الخانة ${i + 1}`;
+                lbl.className = "text-xs text-slate-400 font-medium";
+            }
+            document.getElementById("whatsappWinBtn").classList.add("hidden");
+        }
+
+        function updateUI() {
+            document.getElementById("attemptsCount").textContent = state.attempts;
+            document.getElementById("roundNumberDisplay").textContent = state.roundId;
+            document.getElementById("jaibAccountDisplay").textContent = state.jaibAccount;
+        }
+
+        window.clampSlot = (el) => {
+            if (el.value === "") return;
+            const v = parseInt(el.value, 10);
+            if (v > 50) el.value = 50;
+            if (v < 1) el.value = 1;
+        };
+
+        window.onPlayerPhoneInput = (el) => {
+            el.value = el.value.replace(/[^0-9]/g, "").slice(0, 9);
+            const clean = el.value.trim();
+            state.attempts = /^\d{9}$/.test(clean) ? Number(state.phoneCredits[clean] || 0) : 0;
+            updateUI();
+            if (/^\d{9}$/.test(clean)) apiGet();
+        };
+
+        function showMessage(text, type = "info") {
+            const box = document.getElementById("messageBox");
+            box.textContent = text;
+            box.className = "mt-4 p-3 rounded-2xl text-center text-sm font-bold border " + (
+                type === "success" ? "bg-emerald-900/50 border-emerald-500 text-emerald-300" :
+                type === "error" ? "bg-rose-900/50 border-rose-500 text-rose-300" :
+                "bg-amber-900/40 border-amber-500/60 text-amber-200"
+            );
+            box.classList.remove("hidden");
+        }
+
+        window.openDepositModal = () => document.getElementById("depositModal").classList.remove("hidden");
+        window.closeDepositModal = () => document.getElementById("depositModal").classList.add("hidden");
+
+        window.confirmDeposit = async () => {
+            const phone = document.getElementById("playerPhone").value.trim();
+            if (!/^\d{9}$/.test(phone)) {
+                showMessage("يرجى إدخال رقم هاتف صحيح مكون من 9 أرقام أولاً.", "error");
+                closeDepositModal();
+                return;
+            }
+            const waText = encodeURIComponent(`💰 إشعار إيداع جديد (خزنة الحظ)\nالرقم: ${phone}\nالمبلغ: 200 ريال (جيب: ${state.jaibAccount})`);
+            const waUrl = `https://wa.me/${state.adminWhatsapp}?text=${waText}`;
+            const btn = document.getElementById("whatsappDepositBtn");
+            btn.href = waUrl;
+            btn.classList.remove("hidden");
+            try { window.open(waUrl, "_blank"); } catch (_) {}
+
+            const resp = await apiPost({ action: "deposit", phone });
+            if (!resp || !resp.ok) {
+                state.deposits.unshift({ id: `loc_${Date.now()}`, phone, status: "pending", attemptsCount: 3 });
+                saveLocalFallback();
+            }
+            await apiGet();
+            closeDepositModal();
+            showMessage("تم إرسال طلب الإيداع! بانتظار تفعيل المدير لرقمك.", "info");
+        };
+
+        window.checkGuess = async () => {
+            const phone = document.getElementById("playerPhone").value.trim();
+            if (!/^\d{9}$/.test(phone)) {
+                showMessage("يرجى إدخال رقم هاتف صحيح مكون من 9 أرقام أولاً.", "error");
+                return;
+            }
+            if (state.attempts <= 0) {
+                showMessage("لا توجد محاولات متبقية لهذا الرقم.", "error");
+                return;
+            }
+            const guesses = [0, 1, 2].map((i) => parseInt(document.getElementById(`slot${i}`).value, 10));
+            if (guesses.some((n) => Number.isNaN(n) || n < 1 || n > 50)) {
+                showMessage("أدخل 3 أرقام صحيحة بين 1 و 50.", "error");
+                return;
+            }
+
+            const consume = await apiPost({ action: "consume_attempt", phone });
+            if (consume && consume.ok) {
+                state.attempts = Number(consume.credits || 0);
+            } else {
+                state.attempts = Math.max(0, state.attempts - 1);
+                state.phoneCredits[phone] = state.attempts;
+                saveLocalFallback();
+            }
+
+            let newlyUnlocked = 0;
+            for (let i = 0; i < 3; i++) {
+                if (!state.unlockedSlots[i] && guesses[i] === state.secretNumbers[i]) {
+                    state.unlockedSlots[i] = true;
+                    newlyUnlocked++;
+                    document.getElementById(`slot${i}`).disabled = true;
+                    document.getElementById(`slot${i}`).classList.add("circle-correct");
+                    document.getElementById(`label${i}`).textContent = "صحيح ✓";
+                    document.getElementById(`label${i}`).className = "text-xs text-emerald-400 font-bold";
+                }
+            }
+            updateUI();
+
+            if (state.unlockedSlots.every(Boolean)) {
+                const winResp = await apiPost({ action: "record_winner", phone });
+                if (winResp && winResp.lastWinnerText) {
+                    document.getElementById("winnerBanner").textContent = winResp.lastWinnerText;
+                }
+                const waText = encodeURIComponent(`🎉 فوز في خزنة الحظ!\nالرقم: ${phone}\nالجولة: #${state.roundId}`);
+                const waBtn = document.getElementById("whatsappWinBtn");
+                waBtn.href = `https://wa.me/${state.adminWhatsapp}?text=${waText}`;
+                waBtn.classList.remove("hidden");
+                showMessage("🎉 مبروك! فزت بمبلغ 50,000 ريال يمني!", "success");
+            } else if (newlyUnlocked > 0) {
+                showMessage(`ممتاز! أصبت ${newlyUnlocked} رقم صحيح.`, "success");
+            } else {
+                showMessage("لم تصب الأرقام هذه المرة، حاول مجدداً.", "error");
+            }
+        };
+
+        window.openAdminLogin = () => {
+            document.getElementById("adminLoginError").classList.add("hidden");
+            document.getElementById("adminPinInput").value = "";
+            document.getElementById("adminLoginModal").classList.remove("hidden");
+        };
+        window.closeAdminLogin = () => document.getElementById("adminLoginModal").classList.add("hidden");
+
+        window.verifyAdminPin = async () => {
+            await apiGet();
+            if (document.getElementById("adminPinInput").value.trim() === state.adminPin) {
+                closeAdminLogin();
+                document.getElementById("adminSecret0").value = state.secretNumbers[0];
+                document.getElementById("adminSecret1").value = state.secretNumbers[1];
+                document.getElementById("adminSecret2").value = state.secretNumbers[2];
+                document.getElementById("adminWhatsappInput").value = state.adminWhatsapp;
+                document.getElementById("newAdminPinInput").value = "";
+                document.getElementById("adminMsg").classList.add("hidden");
+                document.getElementById("adminPanelModal").classList.remove("hidden");
+            } else {
+                document.getElementById("adminLoginError").classList.remove("hidden");
+            }
+        };
+
+        window.closeAdminPanel = () => document.getElementById("adminPanelModal").classList.add("hidden");
+
+        window.saveAdminSettings = async () => {
+            const nums = [0, 1, 2].map((i) => parseInt(document.getElementById(`adminSecret${i}`).value, 10));
+            const newPin = document.getElementById("newAdminPinInput").value.trim();
+            const newWa = document.getElementById("adminWhatsappInput").value.trim();
+            const msg = document.getElementById("adminMsg");
+
+            if (nums.some((n) => Number.isNaN(n) || n < 1 || n > 50)) {
+                msg.textContent = "أدخل 3 أرقام صحيحة بين 1 و 50.";
+                msg.className = "mt-2 text-xs font-bold text-center p-2 rounded-xl bg-rose-900/60 text-rose-300";
+                msg.classList.remove("hidden");
+                return;
+            }
+            await apiPost({ action: "save_settings", secretNumbers: nums, adminPin: newPin, adminWhatsapp: newWa });
+            await apiGet();
+            resetSlotsUI();
+            msg.textContent = "تم حفظ وتحديث الجولة بنجاح!";
+            msg.className = "mt-2 text-xs font-bold text-center p-2 rounded-xl bg-emerald-900/60 text-emerald-300";
+            msg.classList.remove("hidden");
+        };
+
+        window.activateAttemptsByPhone = async () => {
+            const phone = document.getElementById("adminActivatePhone").value.replace(/[^0-9]/g, "").slice(0, 9);
+            const count = Math.max(1, Math.min(50, parseInt(document.getElementById("adminActivateCount").value, 10) || 3));
+            const status = document.getElementById("adminActivateStatus");
+
+            if (!/^\d{9}$/.test(phone)) {
+                status.textContent = "أدخل رقم هاتف صحيح مكون من 9 أرقام.";
+                status.className = "text-[11px] font-bold mt-1.5 text-center text-rose-400";
+                status.classList.remove("hidden");
+                return;
+            }
+
+            const resp = await apiPost({ action: "activate_by_phone", phone, count });
+            if (resp && resp.ok) {
+                state.phoneCredits[phone] = Number(resp.credits || 0);
+            } else {
+                state.phoneCredits[phone] = Number(state.phoneCredits[phone] || 0) + count;
+                state.deposits.forEach((d) => { if (d.phone === phone && d.status === "pending") d.status = "approved"; });
+                saveLocalFallback();
+            }
+
+            const playerPhoneInput = document.getElementById("playerPhone");
+            if (!playerPhoneInput.value.trim() || playerPhoneInput.value.trim() === phone) {
+                playerPhoneInput.value = phone;
+                state.attempts = Number(state.phoneCredits[phone] || 0);
+            }
+            await apiGet();
+            status.textContent = `✅ تم تفعيل ${count} محاولات للرقم ${phone} (الإجمالي: ${state.phoneCredits[phone] || count}).`;
+            status.className = "text-[11px] font-bold mt-1.5 text-center text-emerald-400";
+            status.classList.remove("hidden");
+        };
+
+        function renderPendingDeposits() {
+            const pending = state.deposits.filter((d) => d.status === "pending");
+            document.getElementById("pendingCount").textContent = pending.length;
+            const list = document.getElementById("pendingDepositsList");
+            if (!pending.length) {
+                list.innerHTML = `<p class="text-slate-500 text-center py-2">لا توجد طلبات معلقة حالياً.</p>`;
+                return;
+            }
+            list.innerHTML = pending.map((item) => `
+                <div class="flex items-center justify-between bg-slate-900 border border-slate-700 rounded-xl p-2">
+                    <div>
+                        <div class="font-bold text-white">${escapeHtml(item.phone)}</div>
+                        <div class="text-[10px] text-emerald-400">طلب إيداع جيب (200 ريال)</div>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="handleDeposit('${escapeHtml(item.id)}', 'approved')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold">موافقة</button>
+                        <button type="button" onclick="handleDeposit('${escapeHtml(item.id)}', 'rejected')" class="bg-rose-600/80 hover:bg-rose-500 text-white px-2 py-1 rounded-lg font-bold">رفض</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        window.handleDeposit = async (id, status) => {
+            const resp = await apiPost({ action: "handle_deposit", id, status });
+            if (!resp || !resp.ok) {
+                const t = state.deposits.find((d) => d.id === id);
+                if (t) {
+                    t.status = status;
+                    if (status === "approved") state.phoneCredits[t.phone] = Number(state.phoneCredits[t.phone] || 0) + 3;
+                    saveLocalFallback();
+                }
+            }
+            await apiGet();
+        };
+
+        function renderWinnersLog() {
+            const list = document.getElementById("winnersLogList");
+            if (!state.winners.length) {
+                list.innerHTML = `<p class="text-slate-500 text-center py-2">لا يوجد فائزون مسجلون بعد.</p>`;
+                return;
+            }
+            list.innerHTML = state.winners.slice(0, 10).map((w) => `
+                <div class="flex items-center justify-between bg-slate-900/70 border border-slate-700 rounded-lg px-2.5 py-1.5">
+                    <span class="font-bold text-amber-300">${escapeHtml(w.phone)}</span>
+                    <span class="text-slate-400 text-[10px]">جولة #${escapeHtml(w.roundId)} (${escapeHtml(w.numbers)})</span>
+                </div>
+            `).join("");
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            apiGet();
+            setInterval(apiGet, 4000);
+        });
+    </script>
+</body>
+</html>
+```
