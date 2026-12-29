@@ -4,8 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>خزنة الحظ - 50,000 ريال (نسخة Vercel)</title>
+    <title>خزنة الحظ - 50,000 ريال</title>
     <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link id="pwaManifest" rel="manifest">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <style>
@@ -69,7 +72,7 @@
                 <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-l from-amber-300 to-yellow-500">
                     خزنة الحظ 🔐
                 </h1>
-                <p class="text-xs text-slate-400">الجائزة الكبرى: <span class="text-emerald-400 font-bold">50,000 ريال يمني</span></p>
+                <p class="text-xs text-slate-400">الجائزة الكبرى: <span id="rewardAmountDisplay" class="text-emerald-400 font-bold">50,000 ريال يمني</span></p>
             </div>
             <button type="button" onclick="openAdminLogin()" title="لوحة تحكم المدير"
                     class="p-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-2xl text-slate-300 hover:text-amber-400 transition active:scale-95">
@@ -83,7 +86,7 @@
         <div class="flex items-center justify-between bg-slate-900/60 border border-slate-700/70 rounded-2xl px-3 py-2 mb-4 text-xs">
             <div class="flex items-center gap-2">
                 <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                <span id="cloudStatusText" class="text-slate-300">جاري الاتصال بخادم Vercel...</span>
+                <span id="cloudStatusText" class="text-slate-300">جاري الاتصال بالخادم...</span>
             </div>
             <span class="text-amber-300 font-bold">الجولة #<span id="roundNumberDisplay">1</span></span>
         </div>
@@ -165,7 +168,7 @@
     <div id="adminLoginModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
         <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl">
             <h2 class="text-lg font-black text-amber-400 text-center mb-3">دخول لوحة التحكم</h2>
-            <input id="adminPinInput" type="password" placeholder="رمز الدخول (الافتراضي: 1234)"
+            <input id="adminPinInput" type="password" autocomplete="off" placeholder="أدخل رمز الدخول"
                    class="w-full bg-slate-800 border border-slate-600 focus:border-amber-400 focus:outline-none rounded-2xl px-4 py-3 text-center text-white mb-4">
             <div class="flex gap-2">
                 <button type="button" onclick="verifyAdminPin()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl transition">دخول</button>
@@ -190,8 +193,10 @@
                     <input id="adminSecret1" type="number" min="1" max="50" class="bg-slate-900 border border-slate-600 rounded-xl p-2 text-center font-bold text-emerald-400">
                     <input id="adminSecret2" type="number" min="1" max="50" class="bg-slate-900 border border-slate-600 rounded-xl p-2 text-center font-bold text-emerald-400">
                 </div>
+                <h3 class="text-xs font-bold text-slate-300 mb-1.5">مبلغ المكافأة (ريال يمني):</h3>
+                <input id="adminRewardInput" type="number" min="100" max="100000000" step="100" placeholder="مثال: 50000" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-emerald-300 font-bold mb-3">
                 <h3 class="text-xs font-bold text-slate-300 mb-1.5">تغيير رمز دخول لوحة التحكم:</h3>
-                <input id="newAdminPinInput" type="text" placeholder="رمز جديد (اختياري)" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white mb-3">
+                <input id="newAdminPinInput" type="password" autocomplete="new-password" placeholder="أدخل رمزاً جديداً (اختياري)" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white mb-3">
                 <h3 class="text-xs font-bold text-slate-300 mb-1.5">رقم واتساب استلام الإشعارات:</h3>
                 <input id="adminWhatsappInput" type="tel" value="967771848484" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white mb-3">
                 <button type="button" onclick="saveAdminSettings()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-sm transition">حفظ وتحديث الجولة فوراً</button>
@@ -229,11 +234,12 @@
         const state = {
             secretNumbers: [7, 24, 42],
             roundId: 1,
+            rewardAmount: 50000,
             attempts: 0,
             phoneCredits: {},
             unlockedSlots: [false, false, false],
             jaibAccount: "886221",
-            adminPin: "1234",
+            adminPin: "",
             adminWhatsapp: "967771848484",
             deposits: [],
             winners: []
@@ -247,20 +253,18 @@
                 .replace(/"/g, "&quot;");
         }
 
-        function saveLocalFallback() {
-            try {
-                localStorage.setItem("lv_vercel_credits", JSON.stringify(state.phoneCredits));
-                localStorage.setItem("lv_vercel_deposits", JSON.stringify(state.deposits));
-            } catch (_) {}
-        }
-
-        function loadLocalFallback() {
-            try {
-                const c = JSON.parse(localStorage.getItem("lv_vercel_credits") || "{}");
-                const d = JSON.parse(localStorage.getItem("lv_vercel_deposits") || "[]");
-                if (c && typeof c === "object") state.phoneCredits = c;
-                if (Array.isArray(d)) state.deposits = d;
-            } catch (_) {}
+        function setupPwaManifest() {
+            const manifest = {
+                name: "خزنة الحظ",
+                short_name: "خزنة الحظ",
+                start_url: "/",
+                display: "standalone",
+                background_color: "#0f172a",
+                theme_color: "#0f172a"
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+            const link = document.getElementById("pwaManifest");
+            if (link) link.href = URL.createObjectURL(blob);
         }
 
         async function apiGet() {
@@ -275,41 +279,24 @@
                 if (!data.ok) return;
 
                 const prevRound = state.roundId;
-                state.secretNumbers = data.config.secretNumbers || state.secretNumbers;
                 state.roundId = data.config.roundId || state.roundId;
-                state.adminPin = data.config.adminPin || state.adminPin;
+                state.rewardAmount = Number(data.config.rewardAmount || 50000);
                 state.adminWhatsapp = data.config.adminWhatsapp || state.adminWhatsapp;
-                state.phoneCredits = data.phoneCredits || state.phoneCredits;
-                state.deposits = data.deposits || state.deposits;
-                state.winners = data.winners || state.winners;
 
                 if (data.config.lastWinnerText) {
                     document.getElementById("winnerBanner").textContent = data.config.lastWinnerText;
                 }
                 if (state.roundId !== prevRound) resetSlotsUI();
 
-                if (/^\d{9}$/.test(phone)) {
-                    state.attempts = Number(data.credits ?? state.phoneCredits[phone] ?? 0);
-                } else {
-                    state.attempts = 0;
-                }
+                state.attempts = /^\d{9}$/.test(phone) ? Number(data.credits ?? 0) : 0;
 
                 dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-                txt.textContent = data.persistent ? "متصل بـ Vercel + Redis" : "متصل بـ Vercel API";
-                saveLocalFallback();
+                txt.textContent = data.persistent ? "متصل بـ Redis (حفظ دائم)" : "متصل بالخادم";
                 updateUI();
-                renderPendingDeposits();
-                renderWinnersLog();
             } catch (_) {
-                loadLocalFallback();
-                if (/^\d{9}$/.test(phone)) {
-                    state.attempts = Number(state.phoneCredits[phone] || 0);
-                }
                 dot.className = "w-2 h-2 rounded-full bg-amber-400";
-                txt.textContent = "معاينة محلية (فعّل /api/state على Vercel)";
+                txt.textContent = "تعذر الاتصال بالخادم";
                 updateUI();
-                renderPendingDeposits();
-                renderWinnersLog();
             }
         }
 
@@ -320,10 +307,10 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
-                if (!res.ok) return null;
-                return await res.json();
+                const data = await res.json().catch(() => null);
+                return data || { ok: false, error: "تعذر قراءة استجابة الخادم" };
             } catch (_) {
-                return null;
+                return { ok: false, error: "تعذر الاتصال بالخادم" };
             }
         }
 
@@ -344,6 +331,7 @@
         function updateUI() {
             document.getElementById("attemptsCount").textContent = state.attempts;
             document.getElementById("roundNumberDisplay").textContent = state.roundId;
+            document.getElementById("rewardAmountDisplay").textContent = `${Number(state.rewardAmount || 50000).toLocaleString("en-US")} ريال يمني`;
             document.getElementById("jaibAccountDisplay").textContent = state.jaibAccount;
         }
 
@@ -357,9 +345,12 @@
         window.onPlayerPhoneInput = (el) => {
             el.value = el.value.replace(/[^0-9]/g, "").slice(0, 9);
             const clean = el.value.trim();
-            state.attempts = /^\d{9}$/.test(clean) ? Number(state.phoneCredits[clean] || 0) : 0;
-            updateUI();
-            if (/^\d{9}$/.test(clean)) apiGet();
+            if (!/^\d{9}$/.test(clean)) {
+                state.attempts = 0;
+                updateUI();
+                return;
+            }
+            apiGet();
         };
 
         function showMessage(text, type = "info") {
@@ -391,9 +382,10 @@
             try { window.open(waUrl, "_blank"); } catch (_) {}
 
             const resp = await apiPost({ action: "deposit", phone });
-            if (!resp || !resp.ok) {
-                state.deposits.unshift({ id: `loc_${Date.now()}`, phone, status: "pending", attemptsCount: 3 });
-                saveLocalFallback();
+            if (!resp.ok) {
+                showMessage(resp.error || "تعذر إرسال طلب الإيداع.", "error");
+                closeDepositModal();
+                return;
             }
             await apiGet();
             closeDepositModal();
@@ -416,20 +408,22 @@
                 return;
             }
 
-            const consume = await apiPost({ action: "consume_attempt", phone });
-            if (consume && consume.ok) {
-                state.attempts = Number(consume.credits || 0);
-            } else {
-                state.attempts = Math.max(0, state.attempts - 1);
-                state.phoneCredits[phone] = state.attempts;
-                saveLocalFallback();
+            const resp = await apiPost({ action: "verify_guess", phone, guesses });
+            if (!resp.ok) {
+                showMessage(resp.error || "تعذر التحقق من الخادم.", "error");
+                return;
             }
 
+            state.attempts = Number(resp.credits || 0);
+            const unlocked = Array.isArray(resp.unlocked) ? resp.unlocked : [false, false, false];
             let newlyUnlocked = 0;
+
             for (let i = 0; i < 3; i++) {
-                if (!state.unlockedSlots[i] && guesses[i] === state.secretNumbers[i]) {
+                if (unlocked[i] && !state.unlockedSlots[i]) {
                     state.unlockedSlots[i] = true;
                     newlyUnlocked++;
+                }
+                if (state.unlockedSlots[i]) {
                     document.getElementById(`slot${i}`).disabled = true;
                     document.getElementById(`slot${i}`).classList.add("circle-correct");
                     document.getElementById(`label${i}`).textContent = "صحيح ✓";
@@ -438,16 +432,15 @@
             }
             updateUI();
 
-            if (state.unlockedSlots.every(Boolean)) {
-                const winResp = await apiPost({ action: "record_winner", phone });
-                if (winResp && winResp.lastWinnerText) {
-                    document.getElementById("winnerBanner").textContent = winResp.lastWinnerText;
+            if (resp.won) {
+                if (resp.lastWinnerText) {
+                    document.getElementById("winnerBanner").textContent = resp.lastWinnerText;
                 }
-                const waText = encodeURIComponent(`🎉 فوز في خزنة الحظ!\nالرقم: ${phone}\nالجولة: #${state.roundId}`);
+                const waText = encodeURIComponent(`🎉 فوز في خزنة الحظ!\nالرقم: ${phone}\nالجائزة: ${Number(state.rewardAmount || 50000).toLocaleString("en-US")} ريال يمني\nالجولة: #${state.roundId}`);
                 const waBtn = document.getElementById("whatsappWinBtn");
                 waBtn.href = `https://wa.me/${state.adminWhatsapp}?text=${waText}`;
                 waBtn.classList.remove("hidden");
-                showMessage("🎉 مبروك! فزت بمبلغ 50,000 ريال يمني!", "success");
+                showMessage(`🎉 مبروك! فزت بمبلغ ${Number(state.rewardAmount || 50000).toLocaleString("en-US")} ريال يمني!`, "success");
             } else if (newlyUnlocked > 0) {
                 showMessage(`ممتاز! أصبت ${newlyUnlocked} رقم صحيح.`, "success");
             } else {
@@ -463,15 +456,27 @@
         window.closeAdminLogin = () => document.getElementById("adminLoginModal").classList.add("hidden");
 
         window.verifyAdminPin = async () => {
-            await apiGet();
-            if (document.getElementById("adminPinInput").value.trim() === state.adminPin) {
+            const pin = document.getElementById("adminPinInput").value.trim();
+            const resp = await apiPost({ action: "verify_pin", pin });
+            if (resp.ok && resp.valid) {
+                state.adminPin = pin;
+                const d = resp.adminData || {};
+                state.secretNumbers = d.secretNumbers || [7, 24, 42];
+                state.adminWhatsapp = d.adminWhatsapp || state.adminWhatsapp;
+                state.phoneCredits = d.phoneCredits || {};
+                state.deposits = d.deposits || [];
+                state.winners = d.winners || [];
+
                 closeAdminLogin();
                 document.getElementById("adminSecret0").value = state.secretNumbers[0];
                 document.getElementById("adminSecret1").value = state.secretNumbers[1];
                 document.getElementById("adminSecret2").value = state.secretNumbers[2];
+                document.getElementById("adminRewardInput").value = state.rewardAmount;
                 document.getElementById("adminWhatsappInput").value = state.adminWhatsapp;
                 document.getElementById("newAdminPinInput").value = "";
                 document.getElementById("adminMsg").classList.add("hidden");
+                renderPendingDeposits();
+                renderWinnersLog();
                 document.getElementById("adminPanelModal").classList.remove("hidden");
             } else {
                 document.getElementById("adminLoginError").classList.remove("hidden");
@@ -482,6 +487,7 @@
 
         window.saveAdminSettings = async () => {
             const nums = [0, 1, 2].map((i) => parseInt(document.getElementById(`adminSecret${i}`).value, 10));
+            const rewardAmount = parseInt(document.getElementById("adminRewardInput").value, 10);
             const newPin = document.getElementById("newAdminPinInput").value.trim();
             const newWa = document.getElementById("adminWhatsappInput").value.trim();
             const msg = document.getElementById("adminMsg");
@@ -492,10 +498,35 @@
                 msg.classList.remove("hidden");
                 return;
             }
-            await apiPost({ action: "save_settings", secretNumbers: nums, adminPin: newPin, adminWhatsapp: newWa });
+            if (Number.isNaN(rewardAmount) || rewardAmount < 100 || rewardAmount > 100000000) {
+                msg.textContent = "أدخل مبلغ مكافأة صحيح (من 100 إلى 100,000,000).";
+                msg.className = "mt-2 text-xs font-bold text-center p-2 rounded-xl bg-rose-900/60 text-rose-300";
+                msg.classList.remove("hidden");
+                return;
+            }
+            const saveResp = await apiPost({
+                action: "save_settings",
+                pin: state.adminPin,
+                secretNumbers: nums,
+                rewardAmount,
+                adminPin: newPin,
+                adminWhatsapp: newWa
+            });
+            if (!saveResp.ok) {
+                msg.textContent = saveResp.error || "تعذر حفظ الإعدادات.";
+                msg.className = "mt-2 text-xs font-bold text-center p-2 rounded-xl bg-rose-900/60 text-rose-300";
+                msg.classList.remove("hidden");
+                return;
+            }
+            if (newPin && newPin.length >= 4 && !saveResp.envPinLocked) {
+                state.adminPin = newPin;
+            }
+            document.getElementById("newAdminPinInput").value = "";
             await apiGet();
             resetSlotsUI();
-            msg.textContent = "تم حفظ وتحديث الجولة بنجاح!";
+            msg.textContent = saveResp.envPinLocked
+                ? "تم تحديث الجولة (الرمز مقفل بمتغير البيئة ADMIN_PIN)."
+                : "تم حفظ وتحديث الجولة بنجاح!";
             msg.className = "mt-2 text-xs font-bold text-center p-2 rounded-xl bg-emerald-900/60 text-emerald-300";
             msg.classList.remove("hidden");
         };
@@ -512,14 +543,14 @@
                 return;
             }
 
-            const resp = await apiPost({ action: "activate_by_phone", phone, count });
-            if (resp && resp.ok) {
-                state.phoneCredits[phone] = Number(resp.credits || 0);
-            } else {
-                state.phoneCredits[phone] = Number(state.phoneCredits[phone] || 0) + count;
-                state.deposits.forEach((d) => { if (d.phone === phone && d.status === "pending") d.status = "approved"; });
-                saveLocalFallback();
+            const resp = await apiPost({ action: "activate_by_phone", pin: state.adminPin, phone, count });
+            if (!resp.ok) {
+                status.textContent = resp.error || "فشل التفعيل.";
+                status.className = "text-[11px] font-bold mt-1.5 text-center text-rose-400";
+                status.classList.remove("hidden");
+                return;
             }
+            state.phoneCredits[phone] = Number(resp.credits || 0);
 
             const playerPhoneInput = document.getElementById("playerPhone");
             if (!playerPhoneInput.value.trim() || playerPhoneInput.value.trim() === phone) {
@@ -555,13 +586,13 @@
         }
 
         window.handleDeposit = async (id, status) => {
-            const resp = await apiPost({ action: "handle_deposit", id, status });
-            if (!resp || !resp.ok) {
-                const t = state.deposits.find((d) => d.id === id);
-                if (t) {
-                    t.status = status;
-                    if (status === "approved") state.phoneCredits[t.phone] = Number(state.phoneCredits[t.phone] || 0) + 3;
-                    saveLocalFallback();
+            const resp = await apiPost({ action: "handle_deposit", pin: state.adminPin, id, status });
+            if (resp.ok) {
+                const refresh = await apiPost({ action: "verify_pin", pin: state.adminPin });
+                if (refresh.ok && refresh.adminData) {
+                    state.deposits = refresh.adminData.deposits || [];
+                    state.phoneCredits = refresh.adminData.phoneCredits || {};
+                    renderPendingDeposits();
                 }
             }
             await apiGet();
@@ -582,6 +613,7 @@
         }
 
         window.addEventListener("DOMContentLoaded", () => {
+            setupPwaManifest();
             apiGet();
             setInterval(apiGet, 4000);
         });
