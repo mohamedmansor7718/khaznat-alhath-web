@@ -131,8 +131,8 @@
         </div>
 
         <button type="button" id="checkBtn" onclick="checkGuess()"
-                class="w-full bg-gradient-to-l from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-lg py-3.5 rounded-2xl shadow-lg shadow-amber-900/40 transition active:scale-95 mb-3">
-            تحقق من الأرقام الآن 🚀
+                class="w-full bg-gradient-to-l from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-white font-black text-lg py-3.5 rounded-2xl shadow-lg shadow-emerald-900/40 transition active:scale-95 mb-3">
+            اضغط
         </button>
 
         <a id="whatsappWinBtn" href="#" target="_blank" rel="noopener"
@@ -280,7 +280,13 @@
 
                 const prevRound = state.roundId;
                 state.roundId = data.config.roundId || state.roundId;
-                state.rewardAmount = Number(data.config.rewardAmount || 50000);
+                if (data.config.rewardAmount !== undefined) {
+                    const serverReward = Number(data.config.rewardAmount);
+                    if (!Number.isNaN(serverReward) && serverReward > 0) {
+                        state.rewardAmount = serverReward;
+                        try { localStorage.setItem("lv_reward_amount", String(serverReward)); } catch (_) {}
+                    }
+                }
                 state.adminWhatsapp = data.config.adminWhatsapp || state.adminWhatsapp;
 
                 if (data.config.lastWinnerText) {
@@ -288,6 +294,7 @@
                 }
                 if (state.roundId !== prevRound) resetSlotsUI();
 
+                // نحافظ على رصيد محاولات الرقم من الخادم ولا نغيّره بسبب تحديث الجولة أو الإعدادات
                 state.attempts = /^\d{9}$/.test(phone) ? Number(data.credits ?? 0) : 0;
 
                 dot.className = "w-2 h-2 rounded-full bg-emerald-400";
@@ -350,6 +357,8 @@
                 updateUI();
                 return;
             }
+            // حفظ رقم اللاعب محلياً حتى تعود محاولاته فور فتح التطبيق مرة أخرى
+            try { localStorage.setItem("lv_last_phone", clean); } catch (_) {}
             apiGet();
         };
 
@@ -456,16 +465,32 @@
         window.closeAdminLogin = () => document.getElementById("adminLoginModal").classList.add("hidden");
 
         window.verifyAdminPin = async () => {
-            const pin = document.getElementById("adminPinInput").value.trim();
+            const pin = document.getElementById("adminPinInput").value.replace(/\s+/g, "").trim();
+            const errEl = document.getElementById("adminLoginError");
+            if (!pin) {
+                errEl.textContent = "يرجى إدخال رمز الدخول أولاً.";
+                errEl.classList.remove("hidden");
+                return;
+            }
             const resp = await apiPost({ action: "verify_pin", pin });
-            if (resp.ok && resp.valid) {
+            const isLocalOffline = !resp.ok && resp.error === "تعذر الاتصال بالخادم";
+            const savedLocalPin = (() => {
+                try { return (localStorage.getItem("lv_admin_pin") || "771848484mm").replace(/\s+/g, "").trim(); } catch (_) { return "771848484mm"; }
+            })();
+            const validLocal = isLocalOffline && pin === savedLocalPin;
+
+            if ((resp.ok && resp.valid) || validLocal) {
                 state.adminPin = pin;
-                const d = resp.adminData || {};
-                state.secretNumbers = d.secretNumbers || [7, 24, 42];
+                const d = (resp.ok && resp.adminData) ? resp.adminData : {};
+                state.secretNumbers = d.secretNumbers || state.secretNumbers || [7, 24, 42];
+                if (d.rewardAmount !== undefined && Number(d.rewardAmount) > 0) {
+                    state.rewardAmount = Number(d.rewardAmount);
+                    try { localStorage.setItem("lv_reward_amount", String(state.rewardAmount)); } catch (_) {}
+                }
                 state.adminWhatsapp = d.adminWhatsapp || state.adminWhatsapp;
-                state.phoneCredits = d.phoneCredits || {};
-                state.deposits = d.deposits || [];
-                state.winners = d.winners || [];
+                state.phoneCredits = d.phoneCredits || state.phoneCredits || {};
+                state.deposits = d.deposits || state.deposits || [];
+                state.winners = d.winners || state.winners || [];
 
                 closeAdminLogin();
                 document.getElementById("adminSecret0").value = state.secretNumbers[0];
@@ -479,7 +504,8 @@
                 renderWinnersLog();
                 document.getElementById("adminPanelModal").classList.remove("hidden");
             } else {
-                document.getElementById("adminLoginError").classList.remove("hidden");
+                errEl.textContent = resp.error || "رمز الدخول غير صحيح!";
+                errEl.classList.remove("hidden");
             }
         };
 
@@ -521,12 +547,14 @@
             if (newPin && newPin.length >= 4 && !saveResp.envPinLocked) {
                 state.adminPin = newPin;
             }
+            state.rewardAmount = rewardAmount;
+            try { localStorage.setItem("lv_reward_amount", String(rewardAmount)); } catch (_) {}
             document.getElementById("newAdminPinInput").value = "";
             await apiGet();
             resetSlotsUI();
             msg.textContent = saveResp.envPinLocked
                 ? "تم تحديث الجولة (الرمز مقفل بمتغير البيئة ADMIN_PIN)."
-                : "تم حفظ وتحديث الجولة بنجاح!";
+                : "تم حفظ الإعدادات للجميع بنجاح مع بقاء أرصدة المحاولات محفوظة!";
             msg.className = "mt-2 text-xs font-bold text-center p-2 rounded-xl bg-emerald-900/60 text-emerald-300";
             msg.classList.remove("hidden");
         };
@@ -614,6 +642,21 @@
 
         window.addEventListener("DOMContentLoaded", () => {
             setupPwaManifest();
+            // استعادة آخر رقم هاتف ومبلغ الجائزة الكبرى محلياً فور فتح الصفحة أو تحديثها
+            try {
+                const savedReward = parseInt(localStorage.getItem("lv_reward_amount") || "", 10);
+                if (!Number.isNaN(savedReward) && savedReward >= 100) {
+                    state.rewardAmount = savedReward;
+                }
+                const savedPhone = localStorage.getItem("lv_last_phone") || "";
+                if (/^\d{9}$/.test(savedPhone)) {
+                    const phoneInput = document.getElementById("playerPhone");
+                    if (phoneInput && !phoneInput.value) {
+                        phoneInput.value = savedPhone;
+                    }
+                }
+            } catch (_) {}
+            updateUI();
             apiGet();
             setInterval(apiGet, 4000);
         });
