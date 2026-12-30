@@ -1,16 +1,18 @@
+
 const globalStore = globalThis.__LUCK_VAULT_STORE__ || {
     config: {
-        secretNumbers: [7, 24, 42],
+        secretNumbers: [5, 12, 19],
         roundId: 1,
-        rewardAmount: 50000,
+        rewardAmount: 200,
         adminPin: "771848484mm",
         adminWhatsapp: "967771848484",
         hasWinnerInCurrentRound: false,
-        lastWinnerText: "مرحباً بكم في خزنة الحظ! خمّن الأرقام الـ 3 من 1 إلى 50 واربح 50,000 ريال يمني فوراً 💰"
+        lastWinnerText: "أنت الرابح التالي! الجائزة الحالية 200$ فوراً."
     },
     phoneCredits: {},
     deposits: [],
-    winners: []
+    winners: [],
+    updatedAt: Date.now()
 };
 globalThis.__LUCK_VAULT_STORE__ = globalStore;
 
@@ -38,7 +40,8 @@ async function readPersistentState() {
                 config: { ...globalStore.config, ...(parsed.config || {}) },
                 phoneCredits: parsed.phoneCredits || {},
                 deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
-                winners: Array.isArray(parsed.winners) ? parsed.winners : []
+                winners: Array.isArray(parsed.winners) ? parsed.winners : [],
+                updatedAt: Number(parsed.updatedAt || globalStore.updatedAt || Date.now())
             };
         }
     } catch (err) {
@@ -52,17 +55,21 @@ async function writePersistentState(nextState) {
     globalStore.phoneCredits = nextState.phoneCredits;
     globalStore.deposits = nextState.deposits;
     globalStore.winners = nextState.winners;
+    globalStore.updatedAt = Number(nextState.updatedAt || Date.now());
 
     if (!REDIS_URL || !REDIS_TOKEN) return;
     try {
-        await fetch(`${REDIS_URL}/set/${encodeURIComponent(STORE_KEY)}`, {
+        const res = await fetch(`${REDIS_URL}/pipeline`, {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${REDIS_TOKEN}`,
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify(nextState)
+            body: JSON.stringify([["SET", STORE_KEY, JSON.stringify(nextState)]])
         });
+        if (!res.ok) {
+            console.error("Redis pipeline write failed:", res.status);
+        }
     } catch (err) {
         console.error("Redis write error:", err);
     }
@@ -90,7 +97,7 @@ export default async function handler(req, res) {
         const credits = phone ? Number(current.phoneCredits[phone] || 0) : 0;
         const safeConfig = {
             roundId: Number(current.config.roundId || 1),
-            rewardAmount: Number(current.config.rewardAmount || 50000),
+            rewardAmount: Number(current.config.rewardAmount || 200),
             adminWhatsapp: current.config.adminWhatsapp,
             hasWinnerInCurrentRound: Boolean(current.config.hasWinnerInCurrentRound),
             lastWinnerText: current.config.lastWinnerText,
@@ -100,6 +107,8 @@ export default async function handler(req, res) {
             ok: true,
             persistent: Boolean(REDIS_URL && REDIS_TOKEN),
             config: safeConfig,
+            phoneCredits: current.phoneCredits,
+            updatedAt: Number(current.updatedAt || Date.now()),
             phone,
             credits,
             winners: current.winners.slice(0, 20)
@@ -124,7 +133,7 @@ export default async function handler(req, res) {
                     adminData: {
                         secretNumbers: current.config.secretNumbers,
                         roundId: Number(current.config.roundId || 1),
-                        rewardAmount: Number(current.config.rewardAmount || 50000),
+                        rewardAmount: Number(current.config.rewardAmount || 200),
                         adminWhatsapp: current.config.adminWhatsapp,
                         phoneCredits: current.phoneCredits,
                         deposits: current.deposits,
@@ -147,6 +156,7 @@ export default async function handler(req, res) {
                 };
                 current.deposits.unshift(item);
                 current.deposits = current.deposits.slice(0, 100);
+                current.updatedAt = Date.now();
                 await writePersistentState(current);
                 return res.status(200).json({ ok: true, deposit: item });
             }
@@ -171,6 +181,7 @@ export default async function handler(req, res) {
                     }
                 });
 
+                current.updatedAt = Date.now();
                 await writePersistentState(current);
                 return res.status(200).json({ ok: true, phone, credits: nextTotal });
             }
@@ -193,58 +204,51 @@ export default async function handler(req, res) {
                     credits += addCount;
                     current.phoneCredits[target.phone] = credits;
                 }
+                current.updatedAt = Date.now();
                 await writePersistentState(current);
                 return res.status(200).json({ ok: true, phone: target.phone, status, credits });
             }
 
-            if (action === "verify_guess") {
-                const phone = sanitizePhone(body.phone);
-                if (!phone) {
-                    return res.status(400).json({ ok: false, error: "رقم الهاتف غير صحيح" });
+            if (action === "sync_state") {
+                const pin = String(body.pin || "").trim();
+                if (pin !== effectivePin) {
+                    return res.status(401).json({ ok: false, error: "غير مصرح بالمزامنة" });
                 }
-                const prev = Number(current.phoneCredits[phone] || 0);
-                if (prev <= 0) {
-                    return res.status(400).json({ ok: false, error: "لا توجد محاولات متبقية", credits: 0 });
+                if (body.config && typeof body.config === "object") {
+                    const nums = Array.isArray(body.config.secretNumbers) ? body.config.secretNumbers.map((n) => parseInt(n, 10)) : null;
+                    if (nums && nums.length === 3 && nums.every((n) => !Number.isNaN(n) && n >= 1 && n <= 20)) {
+                        current.config.secretNumbers = nums;
+                    }
+                    if (body.config.roundId !== undefined) {
+                        const r = parseInt(body.config.roundId, 10);
+                        if (!Number.isNaN(r) && r >= 1) current.config.roundId = r;
+                    }
+                    if (body.config.rewardAmount !== undefined) {
+                        const rw = Number(body.config.rewardAmount);
+                        if (!Number.isNaN(rw) && rw >= 0) current.config.rewardAmount = rw;
+                    }
+                    if (typeof body.config.adminWhatsapp === "string" && body.config.adminWhatsapp.trim().length >= 9) {
+                        current.config.adminWhatsapp = body.config.adminWhatsapp.trim();
+                    }
+                    if (typeof body.config.adminPin === "string" && body.config.adminPin.trim().length >= 4) {
+                        current.config.adminPin = body.config.adminPin.trim();
+                        current.config.pinUpdatedAt = Date.now();
+                    }
                 }
-                const guesses = Array.isArray(body.guesses) ? body.guesses.map((n) => parseInt(n, 10)) : [];
-                if (guesses.length !== 3 || guesses.some((n) => Number.isNaN(n) || n < 1 || n > 50)) {
-                    return res.status(400).json({ ok: false, error: "أدخل 3 أرقام صحيحة بين 1 و 50" });
-                }
-
-                const nextCredits = prev - 1;
-                current.phoneCredits[phone] = nextCredits;
-
-                const unlocked = [0, 1, 2].map((i) => guesses[i] === current.config.secretNumbers[i]);
-                const won = unlocked.every(Boolean);
-                let lastWinnerText = current.config.lastWinnerText;
-
-                if (won) {
-                    const rewardAmount = Number(current.config.rewardAmount || 50000);
-                    const formattedReward = rewardAmount.toLocaleString("en-US");
-                    const masked = `${phone.slice(0, 3)}***${phone.slice(-3)}`;
-                    lastWinnerText = `🎉 مبروك! فاز صاحب الرقم (${masked}) بمبلغ ${formattedReward} ريال يمني في الجولة #${current.config.roundId}!`;
-                    // لا نغيّر roundId أو أي إعداد تلقائياً عند الفوز؛ تبقى الإعدادات كما حفظها المدير
-                    current.config.hasWinnerInCurrentRound = true;
-                    current.config.lastWinnerText = lastWinnerText;
-                    current.winners.unshift({
-                        id: `win_${Date.now()}`,
-                        phone,
-                        roundId: current.config.roundId,
-                        rewardAmount,
-                        numbers: current.config.secretNumbers.join(" - "),
-                        timestamp: Date.now()
+                if (body.phoneCredits && typeof body.phoneCredits === "object") {
+                    Object.entries(body.phoneCredits).forEach(([k, v]) => {
+                        const cleanPhone = String(k).replace(/[^\d]/g, "").trim();
+                        if (cleanPhone.length >= 6) {
+                            current.phoneCredits[cleanPhone] = Math.max(0, Number(v) || 0);
+                        }
                     });
-                    current.winners = current.winners.slice(0, 50);
                 }
-
+                current.updatedAt = Date.now();
                 await writePersistentState(current);
                 return res.status(200).json({
                     ok: true,
-                    credits: nextCredits,
-                    unlocked,
-                    won,
-                    roundId: current.config.roundId,
-                    lastWinnerText
+                    persistent: Boolean(REDIS_URL && REDIS_TOKEN),
+                    updatedAt: current.updatedAt
                 });
             }
 
@@ -254,13 +258,11 @@ export default async function handler(req, res) {
                     return res.status(401).json({ ok: false, error: "رمز الدخول غير صحيح" });
                 }
 
-                // تحديث الأرقام السرية فقط إذا أرسلها المدير صراحة، دون تغيير roundId أو أرصدة المحاولات
                 const nums = Array.isArray(body.secretNumbers) ? body.secretNumbers.map((n) => parseInt(n, 10)) : null;
                 if (nums && nums.length === 3 && nums.every((n) => !Number.isNaN(n) && n >= 1 && n <= 50)) {
                     current.config.secretNumbers = nums;
                 }
 
-                // تغيير رقم الجولة يتم فقط إذا أرسل المدير roundId صريحاً بموافقته
                 if (body.roundId !== undefined && body.roundId !== null && body.roundId !== "") {
                     const explicitRound = parseInt(body.roundId, 10);
                     if (!Number.isNaN(explicitRound) && explicitRound >= 1 && explicitRound <= 1000000) {
@@ -281,6 +283,7 @@ export default async function handler(req, res) {
                 if (typeof body.adminWhatsapp === "string" && body.adminWhatsapp.trim().length >= 9) {
                     current.config.adminWhatsapp = body.adminWhatsapp.trim();
                 }
+                current.updatedAt = Date.now();
                 await writePersistentState(current);
                 return res.status(200).json({
                     ok: true,
@@ -288,7 +291,7 @@ export default async function handler(req, res) {
                     envPinLocked: Boolean(ENV_ADMIN_PIN),
                     config: {
                         roundId: Number(current.config.roundId || 1),
-                        rewardAmount: Number(current.config.rewardAmount || 50000),
+                        rewardAmount: Number(current.config.rewardAmount || 200),
                         adminWhatsapp: current.config.adminWhatsapp,
                         hasWinnerInCurrentRound: Boolean(current.config.hasWinnerInCurrentRound),
                         lastWinnerText: current.config.lastWinnerText,
@@ -306,3 +309,5 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ ok: false, error: "Method not allowed" });
 }
+
+```
