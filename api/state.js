@@ -20,7 +20,7 @@ const ENV_ADMIN_PIN = process.env.ADMIN_PIN ? String(process.env.ADMIN_PIN).trim
 const STORE_KEY = "luck_vault_state_v1";
 
 function getEffectivePin(current) {
-    return ENV_ADMIN_PIN || String(current.config.adminPin || "771848484mm");
+    return String(ENV_ADMIN_PIN || current.config.adminPin || "771848484mm").replace(/\s+/g, "").trim();
 }
 
 async function readPersistentState() {
@@ -89,10 +89,10 @@ export default async function handler(req, res) {
         const phone = sanitizePhone(req.query?.phone);
         const credits = phone ? Number(current.phoneCredits[phone] || 0) : 0;
         const safeConfig = {
-            roundId: current.config.roundId,
+            roundId: Number(current.config.roundId || 1),
             rewardAmount: Number(current.config.rewardAmount || 50000),
             adminWhatsapp: current.config.adminWhatsapp,
-            hasWinnerInCurrentRound: current.config.hasWinnerInCurrentRound,
+            hasWinnerInCurrentRound: Boolean(current.config.hasWinnerInCurrentRound),
             lastWinnerText: current.config.lastWinnerText,
             pinUpdatedAt: current.config.pinUpdatedAt || 0
         };
@@ -113,7 +113,7 @@ export default async function handler(req, res) {
             const effectivePin = getEffectivePin(current);
 
             if (action === "verify_pin") {
-                const pin = String(body.pin || "").trim();
+                const pin = String(body.pin || "").replace(/\s+/g, "").trim();
                 const valid = pin.length > 0 && pin === effectivePin;
                 if (!valid) {
                     return res.status(401).json({ ok: false, valid: false, error: "رمز الدخول غير صحيح" });
@@ -123,6 +123,7 @@ export default async function handler(req, res) {
                     valid: true,
                     adminData: {
                         secretNumbers: current.config.secretNumbers,
+                        roundId: Number(current.config.roundId || 1),
                         rewardAmount: Number(current.config.rewardAmount || 50000),
                         adminWhatsapp: current.config.adminWhatsapp,
                         phoneCredits: current.phoneCredits,
@@ -222,6 +223,7 @@ export default async function handler(req, res) {
                     const formattedReward = rewardAmount.toLocaleString("en-US");
                     const masked = `${phone.slice(0, 3)}***${phone.slice(-3)}`;
                     lastWinnerText = `🎉 مبروك! فاز صاحب الرقم (${masked}) بمبلغ ${formattedReward} ريال يمني في الجولة #${current.config.roundId}!`;
+                    // لا نغيّر roundId أو أي إعداد تلقائياً عند الفوز؛ تبقى الإعدادات كما حفظها المدير
                     current.config.hasWinnerInCurrentRound = true;
                     current.config.lastWinnerText = lastWinnerText;
                     current.winners.unshift({
@@ -252,13 +254,21 @@ export default async function handler(req, res) {
                     return res.status(401).json({ ok: false, error: "رمز الدخول غير صحيح" });
                 }
 
+                // تحديث الأرقام السرية فقط إذا أرسلها المدير صراحة، دون تغيير roundId أو أرصدة المحاولات
                 const nums = Array.isArray(body.secretNumbers) ? body.secretNumbers.map((n) => parseInt(n, 10)) : null;
                 if (nums && nums.length === 3 && nums.every((n) => !Number.isNaN(n) && n >= 1 && n <= 50)) {
                     current.config.secretNumbers = nums;
-                    current.config.roundId = Number(current.config.roundId || 1) + 1;
-                    current.config.hasWinnerInCurrentRound = false;
                 }
-                if (body.rewardAmount !== undefined) {
+
+                // تغيير رقم الجولة يتم فقط إذا أرسل المدير roundId صريحاً بموافقته
+                if (body.roundId !== undefined && body.roundId !== null && body.roundId !== "") {
+                    const explicitRound = parseInt(body.roundId, 10);
+                    if (!Number.isNaN(explicitRound) && explicitRound >= 1 && explicitRound <= 1000000) {
+                        current.config.roundId = explicitRound;
+                    }
+                }
+
+                if (body.rewardAmount !== undefined && body.rewardAmount !== null && body.rewardAmount !== "") {
                     const reward = Number(body.rewardAmount);
                     if (!Number.isNaN(reward) && reward >= 100 && reward <= 100000000) {
                         current.config.rewardAmount = Math.round(reward);
@@ -277,10 +287,10 @@ export default async function handler(req, res) {
                     persistent: Boolean(REDIS_URL && REDIS_TOKEN),
                     envPinLocked: Boolean(ENV_ADMIN_PIN),
                     config: {
-                        roundId: current.config.roundId,
+                        roundId: Number(current.config.roundId || 1),
                         rewardAmount: Number(current.config.rewardAmount || 50000),
                         adminWhatsapp: current.config.adminWhatsapp,
-                        hasWinnerInCurrentRound: current.config.hasWinnerInCurrentRound,
+                        hasWinnerInCurrentRound: Boolean(current.config.hasWinnerInCurrentRound),
                         lastWinnerText: current.config.lastWinnerText,
                         pinUpdatedAt: current.config.pinUpdatedAt || 0
                     }
