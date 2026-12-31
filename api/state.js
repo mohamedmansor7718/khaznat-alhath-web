@@ -1,4 +1,3 @@
-
 const globalStore = globalThis.__LUCK_VAULT_STORE__ || {
     config: {
         secretNumbers: [5, 12, 19],
@@ -7,7 +6,8 @@ const globalStore = globalThis.__LUCK_VAULT_STORE__ || {
         adminPin: "771848484mm",
         adminWhatsapp: "967771848484",
         hasWinnerInCurrentRound: false,
-        lastWinnerText: "أنت الرابح التالي! الجائزة الحالية 200$ فوراً."
+        lastWinnerText: "أنت الرابح التالي! الجائزة الحالية 200$ فوراً.",
+        pinUpdatedAt: 0
     },
     phoneCredits: {},
     deposits: [],
@@ -21,8 +21,16 @@ const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
 const ENV_ADMIN_PIN = process.env.ADMIN_PIN ? String(process.env.ADMIN_PIN).trim() : null;
 const STORE_KEY = "luck_vault_state_v1";
 
-function getEffectivePin(current) {
-    return String(ENV_ADMIN_PIN || current.config.adminPin || "771848484mm").replace(/\s+/g, "").trim();
+function normalizePin(val) {
+    return String(val || "").replace(/\s+/g, "").trim();
+}
+
+function isAuthorizedPin(enteredPin, current) {
+    const cleanEntered = normalizePin(enteredPin);
+    if (!cleanEntered) return false;
+    const storedPin = normalizePin(current.config.adminPin);
+    const envPin = ENV_ADMIN_PIN ? normalizePin(ENV_ADMIN_PIN) : "";
+    return cleanEntered === storedPin || (envPin && cleanEntered === envPin);
 }
 
 async function readPersistentState() {
@@ -38,7 +46,7 @@ async function readPersistentState() {
             const parsed = JSON.parse(data.result);
             return {
                 config: { ...globalStore.config, ...(parsed.config || {}) },
-                phoneCredits: parsed.phoneCredits || {},
+                phoneCredits: parsed.phoneCredits && typeof parsed.phoneCredits === "object" ? parsed.phoneCredits : {},
                 deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
                 winners: Array.isArray(parsed.winners) ? parsed.winners : [],
                 updatedAt: Number(parsed.updatedAt || globalStore.updatedAt || Date.now())
@@ -57,7 +65,7 @@ async function writePersistentState(nextState) {
     globalStore.winners = nextState.winners;
     globalStore.updatedAt = Number(nextState.updatedAt || Date.now());
 
-    if (!REDIS_URL || !REDIS_TOKEN) return;
+    if (!REDIS_URL || !REDIS_TOKEN) return false;
     try {
         const res = await fetch(`${REDIS_URL}/pipeline`, {
             method: "POST",
@@ -69,15 +77,18 @@ async function writePersistentState(nextState) {
         });
         if (!res.ok) {
             console.error("Redis pipeline write failed:", res.status);
+            return false;
         }
+        return true;
     } catch (err) {
         console.error("Redis write error:", err);
+        return false;
     }
 }
 
 function sanitizePhone(phone) {
-    const clean = String(phone || "").replace(/[^0-9]/g, "").slice(0, 9);
-    return /^\d{9}$/.test(clean) ? clean : null;
+    const clean = String(phone || "").replace(/[^0-9]/g, "").trim();
+    return clean.length >= 6 && clean.length <= 15 ? clean : null;
 }
 
 export default async function handler(req, res) {
@@ -119,11 +130,9 @@ export default async function handler(req, res) {
         try {
             const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
             const action = body.action;
-            const effectivePin = getEffectivePin(current);
 
             if (action === "verify_pin") {
-                const pin = String(body.pin || "").replace(/\s+/g, "").trim();
-                const valid = pin.length > 0 && pin === effectivePin;
+                const valid = isAuthorizedPin(body.pin, current);
                 if (!valid) {
                     return res.status(401).json({ ok: false, valid: false, error: "رمز الدخول غير صحيح" });
                 }
@@ -157,13 +166,12 @@ export default async function handler(req, res) {
                 current.deposits.unshift(item);
                 current.deposits = current.deposits.slice(0, 100);
                 current.updatedAt = Date.now();
-                await writePersistentState(current);
-                return res.status(200).json({ ok: true, deposit: item });
+                const saved = await writePersistentState(current);
+                return res.status(200).json({ ok: true, persistentSaved: saved, deposit: item });
             }
 
             if (action === "activate_by_phone") {
-                const pin = String(body.pin || "").trim();
-                if (pin !== effectivePin) {
+                if (!isAuthorizedPin(body.pin, current)) {
                     return res.status(401).json({ ok: false, error: "غير مصرح لك بالتفعيل" });
                 }
                 const phone = sanitizePhone(body.phone);
@@ -182,13 +190,12 @@ export default async function handler(req, res) {
                 });
 
                 current.updatedAt = Date.now();
-                await writePersistentState(current);
-                return res.status(200).json({ ok: true, phone, credits: nextTotal });
+                const saved = await writePersistentState(current);
+                return res.status(200).json({ ok: true, persistentSaved: saved, phone, credits: nextTotal });
             }
 
             if (action === "handle_deposit") {
-                const pin = String(body.pin || "").trim();
-                if (pin !== effectivePin) {
+                if (!isAuthorizedPin(body.pin, current)) {
                     return res.status(401).json({ ok: false, error: "غير مصرح لك بمعالجة الطلبات" });
                 }
                 const id = String(body.id || "");
@@ -205,18 +212,17 @@ export default async function handler(req, res) {
                     current.phoneCredits[target.phone] = credits;
                 }
                 current.updatedAt = Date.now();
-                await writePersistentState(current);
-                return res.status(200).json({ ok: true, phone: target.phone, status, credits });
+                const saved = await writePersistentState(current);
+                return res.status(200).json({ ok: true, persistentSaved: saved, phone: target.phone, status, credits });
             }
 
             if (action === "sync_state") {
-                const pin = String(body.pin || "").trim();
-                if (pin !== effectivePin) {
+                if (!isAuthorizedPin(body.pin, current)) {
                     return res.status(401).json({ ok: false, error: "غير مصرح بالمزامنة" });
                 }
                 if (body.config && typeof body.config === "object") {
                     const nums = Array.isArray(body.config.secretNumbers) ? body.config.secretNumbers.map((n) => parseInt(n, 10)) : null;
-                    if (nums && nums.length === 3 && nums.every((n) => !Number.isNaN(n) && n >= 1 && n <= 20)) {
+                    if (nums && nums.length === 3 && nums.every((n) => !Number.isNaN(n) && n >= 1 && n <= 50)) {
                         current.config.secretNumbers = nums;
                     }
                     if (body.config.roundId !== undefined) {
@@ -237,24 +243,24 @@ export default async function handler(req, res) {
                 }
                 if (body.phoneCredits && typeof body.phoneCredits === "object") {
                     Object.entries(body.phoneCredits).forEach(([k, v]) => {
-                        const cleanPhone = String(k).replace(/[^\d]/g, "").trim();
-                        if (cleanPhone.length >= 6) {
+                        const cleanPhone = sanitizePhone(k);
+                        if (cleanPhone) {
                             current.phoneCredits[cleanPhone] = Math.max(0, Number(v) || 0);
                         }
                     });
                 }
                 current.updatedAt = Date.now();
-                await writePersistentState(current);
+                const saved = await writePersistentState(current);
                 return res.status(200).json({
                     ok: true,
                     persistent: Boolean(REDIS_URL && REDIS_TOKEN),
+                    persistentSaved: saved,
                     updatedAt: current.updatedAt
                 });
             }
 
             if (action === "save_settings") {
-                const pin = String(body.pin || "").trim();
-                if (pin !== effectivePin) {
+                if (!isAuthorizedPin(body.pin, current)) {
                     return res.status(401).json({ ok: false, error: "رمز الدخول غير صحيح" });
                 }
 
@@ -272,7 +278,7 @@ export default async function handler(req, res) {
 
                 if (body.rewardAmount !== undefined && body.rewardAmount !== null && body.rewardAmount !== "") {
                     const reward = Number(body.rewardAmount);
-                    if (!Number.isNaN(reward) && reward >= 100 && reward <= 100000000) {
+                    if (!Number.isNaN(reward) && reward >= 0 && reward <= 100000000) {
                         current.config.rewardAmount = Math.round(reward);
                     }
                 }
@@ -284,11 +290,11 @@ export default async function handler(req, res) {
                     current.config.adminWhatsapp = body.adminWhatsapp.trim();
                 }
                 current.updatedAt = Date.now();
-                await writePersistentState(current);
+                const saved = await writePersistentState(current);
                 return res.status(200).json({
                     ok: true,
                     persistent: Boolean(REDIS_URL && REDIS_TOKEN),
-                    envPinLocked: Boolean(ENV_ADMIN_PIN),
+                    persistentSaved: saved,
                     config: {
                         roundId: Number(current.config.roundId || 1),
                         rewardAmount: Number(current.config.rewardAmount || 200),
@@ -309,5 +315,3 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ ok: false, error: "Method not allowed" });
 }
-
-```
